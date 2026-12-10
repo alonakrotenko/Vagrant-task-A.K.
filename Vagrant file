@@ -1,0 +1,42 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+# Define an inline shell script variable to install required dependencies
+$install_deps = <<-SCRIPT
+  # Update the APT package index to get the latest versions of packages
+  apt-get update
+  # Install OpenJDK 17 Development Kit non-interactively (-y)
+  apt-get install -y openjdk-17-jdk
+SCRIPT
+
+# Begin Vagrant configuration block using API version 2
+Vagrant.configure("2") do |config|
+
+  # Specify the base box image to use for the virtual machine (Ubuntu 22.04 LTS)
+  config.vm.box = "ubuntu/jammy64"
+
+  # Configure a private network and assign a static IP address to the VM
+  config.vm.network "private_network", ip: "192.168.100.100"
+
+  # Configure VirtualBox-specific hardware settings
+  config.vm.provider "virtualbox" do |vb|
+    # Allocate 2 virtual CPUs to the virtual machine
+    vb.cpus = 2
+    # Allocate 4096 MB (4 GB) of RAM to the virtual machine
+    vb.memory = "4096"
+  end
+
+  # Use the shell provisioner to execute the dependency installation script
+  config.vm.provision "shell", inline: $install_deps
+
+  # Configure a Vagrant trigger that executes automatically after `vagrant up` completes
+  config.trigger.after :up do |trigger|
+    # Display an informational message in the console when the trigger runs
+    trigger.info = "Starting the Java application..."
+    # Navigate to the synced /vagrant directory inside the guest VM, ensure gradlew is executable, and start the app
+    trigger.run_remote = {
+      inline: "cd /vagrant && chmod +x gradlew && ./gradlew bootRun"
+    }
+  end
+
+end
